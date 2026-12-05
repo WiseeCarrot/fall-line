@@ -66,6 +66,22 @@ moment — it's a single limit for a whole map, and Everest's summit ridge and i
 There is no timer, no race, no gates and no finish line. You pick a mountain and
 you ski down it.
 
+## The mountains
+
+![Perfect North](docs/perfect-north-aerial.png)
+
+*Perfect North, built from the real hill's trail map. The runs are the white
+ribbons; everything between them is bare winter hardwood on brown ground.*
+
+| | |
+|---|---|
+| ![Vermillion Peaks](docs/vermillion.png) | ![Larch Lane](docs/larch-lane.png) |
+| **Vermillion Peaks** — above treeline for the top third, all fall line | **Larch Lane** — a cat track through golden larch, at golden hour |
+| ![Mount Everest](docs/everest.png) | ![Alpenglow Resort](docs/alpenglow.png) |
+| **Mount Everest** — the Khumbu Icefall, 800 m above Base Camp | **Alpenglow Resort** — the flagship, six trails off one summit |
+| ![Powder Basin](docs/powder-basin.png) | |
+| **Powder Basin** — a metre of untracked in a north bowl | |
+
 ## Running it
 
 The game is plain ES modules with no build step, but it does need to be served
