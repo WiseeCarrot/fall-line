@@ -565,3 +565,33 @@ input[type='range']::-moz-range-thumb {
   background: radial-gradient(ellipse 78% 74% at 50% 48%,
     rgba(0, 0, 0, 0) 62%, rgba(8, 10, 14, 0.22) 86%, rgba(8, 10, 14, 0.5) 100%);
 }
+
+/* ── body mode ─────────────────────────────────────────────────── */
+.body-cam {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 12;
+  width: 256px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(8, 11, 16, 0.7);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.body-cam canvas { display: block; width: 100%; height: auto; }
+.body-cam-label {
+  position: absolute; top: 6px; left: 9px;
+  font: 600 11px/1.2 system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase;
+  color: rgba(235, 244, 255, 0.9); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+.body-cam-big {
+  position: fixed; inset: 0; z-index: 13;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  pointer-events: none; text-align: center; color: #fff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+  background: radial-gradient(ellipse at center, rgba(6, 9, 14, 0.35), rgba(6, 9, 14, 0.05) 70%);
+}
+.body-cam-big[hidden], .body-cam[hidden] { display: none; }
+.body-cam-count { font: 700 120px/1 system-ui, sans-serif; min-height: 120px; }
+.body-cam-text { font: 500 22px/1.4 system-ui, sans-serif; max-width: 640px; padding: 0 24px; }

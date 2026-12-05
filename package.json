@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "npx --yes http-server -p 8123 -c-1 -o",
-    "vendor": "node tools/vendor.mjs"
+    "vendor": "node tools/vendor.mjs",
+    "test": "node --test \"tests/*.test.mjs\""
   },
   "keywords": ["game", "skiing", "threejs", "webgl", "web-audio", "procedural"],
   "license": "MIT",

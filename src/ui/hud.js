@@ -101,7 +101,7 @@ export class HUD {
     this.hint.innerHTML =
       '<kbd>Mouse</kbd> steer &nbsp; <kbd>W</kbd> skate / tuck &nbsp; <kbd>S</kbd> check speed &nbsp; ' +
       '<kbd>Space</kbd> jump &nbsp; <kbd>E</kbd> lift &nbsp; <kbd>C</kbd> look around &nbsp; ' +
-      '<kbd>R</kbd> restart &nbsp; <kbd>V</kbd> real / arcade &nbsp; <kbd>Esc</kbd> menu';
+      '<kbd>R</kbd> restart &nbsp; <kbd>V</kbd> real / arcade &nbsp; <kbd>B</kbd> body mode &nbsp; <kbd>Esc</kbd> menu';
     r.append(this.hint);
   }
 

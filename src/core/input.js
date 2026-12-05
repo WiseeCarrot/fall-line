@@ -35,6 +35,9 @@ export class Input {
 
     this.enabled = false;
     this.onAction = () => {};
+    // Body mode (src/body/tracker.js), when switched on. While it can see you
+    // it drives steering, tuck, brake, jump and the head; keys still work too.
+    this.pose = null;
     this._bind();
   }
 
@@ -139,6 +142,15 @@ export class Input {
       this.viewYaw = wrapAngle(this.viewYaw + kb * 2.4 * dt);
     }
 
+    // Body mode: your lean sets how far the view leads the skis (which is what
+    // steers), and your head turns the view on top of that without steering.
+    const pose = this.pose?.driving ? this.pose.state : null;
+    if (pose) {
+      this.viewYaw = wrapAngle(skierHeading + pose.steer * STEER_SPAN + kb * 0.35);
+      this.lookOffsetX = pose.lookYaw;
+      this.viewPitch = clamp(pose.lookPitch, -0.95, 0.75);
+    }
+
     // Clamp how far the view may lead the skis, then derive steering from it.
     const lead = angleDelta(skierHeading, this.viewYaw);
     if (Math.abs(lead) > MAX_LEAD) {
@@ -152,6 +164,15 @@ export class Input {
     s.jumpPressed = this.took('Space');
     s.jumpHeld = this.has('Space');
     s.boardPressed = this.took('KeyE');
+    if (this.pose?.active) {
+      const ev = this.pose.consume();
+      if (pose) {
+        s.tuck = s.tuck || pose.tuck || pose.skate;
+        s.brake = s.brake || pose.brake;
+      }
+      if (ev.jump) { s.jumpPressed = true; s.jumpHeld = true; }
+      if (ev.board) s.boardPressed = true;
+    }
     s.freeLook = freeLook;
     s.viewYaw = this.viewYaw;
     s.viewPitch = this.viewPitch;
@@ -187,4 +208,5 @@ const ACTIONS = {
   KeyF: 'viewmodel',
   KeyN: 'music',
   KeyV: 'real',
+  KeyB: 'body',
 };

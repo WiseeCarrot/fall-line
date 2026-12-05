@@ -11,6 +11,7 @@ import { makeSnowMaterial, updateSnowMaterial } from './world/materials.js';
 import { Skier } from './player/skier.js';
 import { PlayerView } from './player/camera.js';
 import { Body } from './player/body.js';
+import { BodyTracker } from './body/tracker.js';
 import { BotCrowd } from './ai/bots.js';
 import { Input } from './core/input.js';
 import { SpatialHash } from './core/spatial.js';
@@ -35,6 +36,7 @@ const DEFAULT_SETTINGS = {
   viewModel: true, hud: true, quality: 'medium',
   shadows: true, precip: true, skipLifts: false,
   real: true,
+  bodyMode: false,
 };
 
 export class Game {
@@ -60,6 +62,14 @@ export class Game {
     this.scene.add(this.body.group);
     this.audio = new GameAudio();
     this.input = new Input(canvas);
+    this.tracker = new BodyTracker();
+    this.input.pose = this.tracker;
+    this.tracker.onStatus = (status, message) => {
+      if (status === 'error') {
+        this.settings.bodyMode = false;
+        this.hud.toast('Body mode off', message);
+      }
+    };
     this.clock = new THREE.Clock();
 
     this.map = null;          // current loaded mountain
@@ -93,7 +103,8 @@ export class Game {
   loadSettings() {
     try {
       const raw = localStorage.getItem('fallline.settings');
-      return { ...DEFAULT_SETTINGS, ...(raw ? JSON.parse(raw) : {}) };
+      // Body mode always starts off: the camera only comes on when asked.
+      return { ...DEFAULT_SETTINGS, ...(raw ? JSON.parse(raw) : {}), bodyMode: false };
     } catch {
       return { ...DEFAULT_SETTINGS };
     }
@@ -117,6 +128,7 @@ export class Game {
         break;
       case 'hud': this.hud.setVisible(value && !!this.map && !this.paused); break;
       case 'real': this.applyReal(value, true); break;
+      case 'bodyMode': this.setBodyMode(value); break;
       case 'shadows':
         this.renderer.shadowMap.enabled = value;
         if (this.map?.lighting) this.map.lighting.sun.castShadow = value;
@@ -164,6 +176,19 @@ export class Game {
     }
   }
 
+  /** Webcam body control on or off. */
+  setBodyMode(on) {
+    this.settings.bodyMode = on;
+    if (on) {
+      this.tracker.start();
+      this.hud.toast('Body mode',
+        'Lean to turn · crouch to tuck · jump · feet wide to slow · one hand up for the lift');
+    } else {
+      this.tracker.stop();
+      this.hud.toast('Body mode off');
+    }
+  }
+
   get quality() { return QUALITY[this.settings.quality] || QUALITY.medium; }
 
   // ── events ──────────────────────────────────────────────────────
@@ -207,6 +232,9 @@ export class Game {
           this.body.setVisible(this.settings.viewModel);
           this.body.group.visible = this.settings.viewModel && this.settings.real;
           this.saveSettings();
+          break;
+        case 'body':
+          this.setBodyMode(!this.settings.bodyMode);
           break;
         case 'real':
           this.settings.real = !this.settings.real;
@@ -424,6 +452,7 @@ export class Game {
       this.map.audioAttached = true;
     }
     this.input.requestLock();
+    this.tracker.consume();  // no jump queued up while the menu was open
     this.clock.getDelta(); // discard the pause gap
   }
 

@@ -204,6 +204,7 @@ export class Menu {
     ctrlCol.append(this.slider('Mouse sensitivity', 'sensitivity', 0.4, 3, 0.05, (v) => this.opts.onSetting('sensitivity', v)));
     ctrlCol.append(this.toggle('Invert look', 'invertY', (v) => this.opts.onSetting('invertY', v)));
     ctrlCol.append(this.toggle('Real mode (V)', 'real', (v) => this.opts.onSetting('real', v)));
+    ctrlCol.append(this.toggle('Body mode: ski with your webcam (B)', 'bodyMode', (v) => this.opts.onSetting('bodyMode', v)));
     ctrlCol.append(this.toggle('Show skis and poles', 'viewModel', (v) => this.opts.onSetting('viewModel', v)));
     ctrlCol.append(this.toggle('Show HUD', 'hud', (v) => this.opts.onSetting('hud', v)));
     ctrlCol.append(this.toggle('Skip lift rides', 'skipLifts', (v) => this.opts.onSetting('skipLifts', v)));

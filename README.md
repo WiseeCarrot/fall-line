@@ -115,6 +115,38 @@ Safari.
 | **Esc** | Pause |
 | **M** / **N** / **H** / **F** | Mute · score · HUD · view model |
 | **V** | Real mode on/off. On by default: no HUD, no score, a fixed field of view, a level head, legs that absorb landings, and your own skis and poles where they really are (look down to see them). Off is the original arcade view. |
+| **B** | Body mode on/off: ski with your whole body in front of a webcam (see below). |
+
+## Body mode
+
+Press **B** (or switch it on in Settings) and the game skis off your webcam
+instead of the mouse. No VR headset, no extra hardware: Google's MediaPipe
+pose tracker finds 33 points on your body every camera frame, in the browser,
+and nothing leaves your machine.
+
+Stand far enough back that the camera sees you from head to knees (feet too,
+if you can), get into a ski stance when the countdown starts, and hold it for
+three seconds. That stance becomes "neutral". Then:
+
+| Your body | The skier |
+|---|---|
+| Lean, or shift your hips, left or right | Turns, harder the further you lean |
+| Crouch low | Tucks |
+| Spring up | Jumps |
+| Feet wide (snowplough), or both arms out wide | Brakes |
+| Both hands push down and back fast | A pole push, to skate along the flat |
+| One hand up above your head | Rides the lift, or gets off it |
+| Both hands up for two seconds | Recalibrates |
+| Turn or tip your head | Looks around (a small turn looks a long way, so you can still see the screen) |
+
+A small mirror window in the corner shows what the camera sees, your
+skeleton, and a steering bar. Keyboard controls keep working alongside it.
+
+The tracker and its model (~15 MB) download the first time you switch it on,
+so body mode is the one part of the game that needs internet. The camera only
+turns on when you ask; body mode always starts off. The mapping from pose to
+controls is `src/body/posecontrols.js`, and `npm test` checks it against
+synthetic poses.
 
 ## How it works
 
