@@ -25,6 +25,9 @@ export class HUD {
     const r = this.root;
     r.innerHTML = '';
 
+    // Goggles: a soft darkening at the edge of the lens. Real mode only.
+    r.append(el('div', 'hud-goggle'));
+
     // ── top left: where you are ─────────────────────────────────
     const top = el('div', 'hud-top');
     this.mapChip = el('div', 'chip chip-diff');
@@ -98,7 +101,7 @@ export class HUD {
     this.hint.innerHTML =
       '<kbd>Mouse</kbd> steer &nbsp; <kbd>W</kbd> skate / tuck &nbsp; <kbd>S</kbd> check speed &nbsp; ' +
       '<kbd>Space</kbd> jump &nbsp; <kbd>E</kbd> lift &nbsp; <kbd>C</kbd> look around &nbsp; ' +
-      '<kbd>R</kbd> restart &nbsp; <kbd>Esc</kbd> menu';
+      '<kbd>R</kbd> restart &nbsp; <kbd>V</kbd> real / arcade &nbsp; <kbd>Esc</kbd> menu';
     r.append(this.hint);
   }
 
@@ -306,6 +309,12 @@ export class HUD {
         this.toasts.splice(i, 1);
       }
     }
+  }
+
+  /** Real mode strips the screen down to what you'd actually see. */
+  setReal(on) {
+    this.real = on;
+    this.root.classList.toggle('real', on);
   }
 
   setVisible(v) {

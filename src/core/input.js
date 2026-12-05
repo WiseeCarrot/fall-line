@@ -186,4 +186,5 @@ const ACTIONS = {
   KeyH: 'hud',
   KeyF: 'viewmodel',
   KeyN: 'music',
+  KeyV: 'real',
 };

@@ -10,6 +10,7 @@ import {
 import { makeSnowMaterial, updateSnowMaterial } from './world/materials.js';
 import { Skier } from './player/skier.js';
 import { PlayerView } from './player/camera.js';
+import { Body } from './player/body.js';
 import { BotCrowd } from './ai/bots.js';
 import { Input } from './core/input.js';
 import { SpatialHash } from './core/spatial.js';
@@ -24,11 +25,16 @@ const QUALITY = {
   high:   { terrain: 420000, props: 1.15, bots: 1.15, pixelRatio: 2.0, shadowSize: 2048, precip: 1.4, peaks: true },
 };
 
+// Snow in sunlight is the brightest thing you'll ever look at. Real mode
+// exposes for it a little hotter, the way your eyes (or a camera) would.
+const REAL_EXPOSURE = 1.15;
+
 const DEFAULT_SETTINGS = {
   master: 0.85, sfx: 1, music: 0.5, ambient: 0.9,
   musicOn: true, sensitivity: 1, invertY: false,
   viewModel: true, hud: true, quality: 'medium',
   shadows: true, precip: true, skipLifts: false,
+  real: true,
 };
 
 export class Game {
@@ -50,6 +56,8 @@ export class Game {
 
     this.scene = new THREE.Scene();
     this.view = new PlayerView(this.renderer);
+    this.body = new Body();
+    this.scene.add(this.body.group);
     this.audio = new GameAudio();
     this.input = new Input(canvas);
     this.clock = new THREE.Clock();
@@ -102,8 +110,13 @@ export class Game {
     switch (key) {
       case 'sensitivity': this.input.sensitivity = 0.0022 * value; break;
       case 'invertY': this.input.invertY = value; break;
-      case 'viewModel': this.view.showViewModel = value; break;
+      case 'viewModel':
+        this.view.showViewModel = value;
+        this.body.setVisible(value);
+        this.body.group.visible = value && this.settings.real;
+        break;
       case 'hud': this.hud.setVisible(value && !!this.map && !this.paused); break;
+      case 'real': this.applyReal(value, true); break;
       case 'shadows':
         this.renderer.shadowMap.enabled = value;
         if (this.map?.lighting) this.map.lighting.sun.castShadow = value;
@@ -126,10 +139,28 @@ export class Game {
     this.input.sensitivity = 0.0022 * s.sensitivity;
     this.input.invertY = s.invertY;
     this.view.showViewModel = s.viewModel;
+    this.body.setVisible(s.viewModel);
+    this.applyReal(s.real, false);
     this.renderer.shadowMap.enabled = s.shadows;
     if (this.audio.ready) {
       for (const k of ['master', 'sfx', 'music', 'ambient']) this.audio.setVolume(k, s[k]);
       this.audio.setMusicEnabled(s.musicOn);
+    }
+  }
+
+  /**
+   * Real mode: no screen furniture, no zoom, no score, your body where it
+   * actually is. `fresh` is true when the player has just switched it, which
+   * is when the soundtrack goes too (it can still be put back with N).
+   */
+  applyReal(on, fresh) {
+    this.view.setReal(on);
+    if (this.baseExposure) this.renderer.toneMappingExposure = this.baseExposure * (on ? REAL_EXPOSURE : 1);
+    this.hud.setReal(on);
+    this.body.group.visible = on && this.settings.viewModel;
+    if (fresh && this.audio.ready) {
+      this.settings.musicOn = !on;
+      this.audio.setMusicEnabled(!on);
     }
   }
 
@@ -173,6 +204,15 @@ export class Game {
         case 'viewmodel':
           this.settings.viewModel = !this.settings.viewModel;
           this.view.showViewModel = this.settings.viewModel;
+          this.body.setVisible(this.settings.viewModel);
+          this.body.group.visible = this.settings.viewModel && this.settings.real;
+          this.saveSettings();
+          break;
+        case 'real':
+          this.settings.real = !this.settings.real;
+          this.applyReal(this.settings.real, true);
+          this.hud.toast(this.settings.real ? 'Real mode' : 'Arcade view',
+            this.settings.real ? 'No HUD, no score, your own skis' : 'HUD, score and the classic view model');
           this.saveSettings();
           break;
         default: break;
@@ -238,7 +278,8 @@ export class Game {
     lighting.sun.castShadow = this.settings.shadows;
     lighting.sun.shadow.mapSize.set(q.shadowSize, q.shadowSize);
     this.renderer.shadowMap.enabled = this.settings.shadows;
-    this.renderer.toneMappingExposure = preset.exposure ?? 1;
+    this.baseExposure = preset.exposure ?? 1;
+    this.renderer.toneMappingExposure = this.baseExposure * (this.settings.real ? REAL_EXPOSURE : 1);
 
     let peaks = null;
     if (q.peaks) {
@@ -427,9 +468,11 @@ export class Game {
       applyPreset(presetAt(m.spec.weatherStops, t), {
         sky: m.sky, lighting: m.lighting, scene: this.scene, renderer: this.renderer,
       });
+      if (this.settings.real) this.renderer.toneMappingExposure *= REAL_EXPOSURE;
     }
 
     this.view.update(dt, m.skier, input, this.time);
+    if (this.settings.real) this.body.update(dt, m.skier, input, m.terrain, this.time);
     m.sky.update(this.view.camera);
     updateSnowMaterial(m.snowMat, this.time);
 
@@ -458,7 +501,10 @@ export class Game {
     const events = skier.events.splice(0, skier.events.length);
     this.audio.handleEvents(events);
 
+    const real = this.settings.real;
     for (const ev of events) {
+      // Real mode keeps quiet about air and falls: you felt them.
+      if (real && (ev.type === 'land' || ev.type === 'crash')) continue;
       if (ev.type === 'land' && ev.height > 3.5) {
         const label = ev.height > 11 ? 'Huge air' : ev.height > 6.5 ? 'Big air' : 'Nice air';
         this.hud.toast(label, `${ev.height.toFixed(1)} m · ${ev.airTime.toFixed(1)}s`);

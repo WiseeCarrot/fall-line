@@ -10,6 +10,15 @@ import { clamp, damp, wrapAngle } from '../core/math.js';
 
 const BASE_FOV = 76;
 
+// Real mode holds a fixed horizontal field of view, roughly what you take in
+// through goggles, and derives the vertical from the window shape. The arcade
+// view widens with speed; your eyes don't.
+const REAL_HFOV = 98;
+const realFov = (aspect) => clamp(
+  (2 * Math.atan(Math.tan((REAL_HFOV * Math.PI) / 360) / aspect) * 180) / Math.PI,
+  48, 74,
+);
+
 // A three.js camera looks down its local -Z. This game's heading convention is
 // the opposite: `headingVec(h)` is (sin h, 0, cos h), so heading 0 faces +Z,
 // which is the direction the fall line runs on every map. Without this offset
@@ -37,6 +46,19 @@ export class PlayerView {
     this.crashPitch = 0;
     this.showViewModel = true;
     this.tmp = new THREE.Vector3();
+
+    // Real mode: your legs are suspension. The head is a mass on a spring over
+    // the feet, so a roller or a landing compresses you and you come back up,
+    // instead of the terrain's every bump going straight to your eyes.
+    this.real = false;
+    this.aspect = 1;
+    this.headY = null;
+    this.headVel = 0;
+  }
+
+  setReal(v) {
+    this.real = v;
+    this.headY = null;
   }
 
   buildViewModel() {
@@ -143,6 +165,7 @@ export class PlayerView {
   }
 
   setAspect(aspect) {
+    this.aspect = aspect;
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
     this.viewCamera.aspect = aspect;
@@ -166,8 +189,12 @@ export class PlayerView {
     this.pitch = clamp(input.viewPitch, -0.95, 0.75);
 
     // Roll into the turn, plus a bit of extra when the edge is loaded.
-    const targetRoll = -skier.lean * 0.13 - skier.edgeLoad * Math.sign(skier.edge) * 0.055;
-    this.roll = damp(this.roll, targetRoll, 8, dt);
+    // Real mode keeps the head nearly level, the way your inner ear does: the
+    // body angulates under you, the horizon doesn't swing.
+    const targetRoll = this.real
+      ? -skier.lean * 0.035
+      : -skier.lean * 0.13 - skier.edgeLoad * Math.sign(skier.edge) * 0.055;
+    this.roll = damp(this.roll, targetRoll, this.real ? 4 : 8, dt);
 
     if (skier.crashed) {
       this.crashRoll += skier.crashSpin * dt * 0.55;
@@ -181,22 +208,60 @@ export class PlayerView {
     const eye = 1.62 - skier.crouch * 0.42 - (skier.crashed ? 1.1 : 0);
     this.bobPhase = skier.bob;
 
-    const bobAmp = clamp(speed / 22, 0, 1) * (0.5 + skier.rough * 1.4) * (1 - skier.crouch * 0.45);
+    const bobAmp = this.real ? 0 : clamp(speed / 22, 0, 1) * (0.5 + skier.rough * 1.4) * (1 - skier.crouch * 0.45);
     const bobY = Math.sin(this.bobPhase * 2) * 0.035 * bobAmp;
     const bobX = Math.sin(this.bobPhase) * 0.028 * bobAmp;
+
+    // Head on a spring over the feet (real mode only). The legs only feel
+    // what the ground does to the feet: when the ground suddenly stops you
+    // falling (a landing) or shoves you up (a roller), that change in vertical
+    // speed is what compresses them. In the air the whole body falls together,
+    // so nothing happens. About 1.6 Hz, a bit under critically damped: one
+    // soft dip and recovery.
+    const feetEye = skier.pos.y + eye;
+    let headY = feetEye;
+    const onSnow = skier.grounded || skier.onRail;
+    if (this.real && !skier.riding && !skier.crashed) {
+      // The skier's own vertical velocity, not a difference of positions:
+      // frame times wobble, the physics' velocity doesn't.
+      const vF = skier.vel.y;
+      if (this.headY === null || Math.abs(feetEye - (this.prevFeet ?? feetEye)) > 2) {
+        this.headY = 0;      // offset from the feet
+        this.headVel = 0;
+        this.prevVF = vF;
+      }
+      const dv = onSnow ? clamp(vF - this.prevVF, -14, 14) : 0;
+      this.prevVF = vF;
+      this.headVel -= dv;
+      // Sub-step the spring so a slow frame can't make it ring or explode.
+      const steps = Math.ceil(dt / (1 / 120));
+      const h = dt / steps;
+      for (let i = 0; i < steps; i++) {
+        this.headVel += (-105 * this.headY - 15 * this.headVel) * h;
+        this.headY += this.headVel * h;
+      }
+      // Legs only bend so far: knees to chest, or locked straight.
+      const off = clamp(this.headY, -0.55, 0.12);
+      if (off !== this.headY) this.headVel *= 0.3;
+      this.headY = off;
+      headY = feetEye + off;
+    } else {
+      this.headY = null;
+    }
+    this.prevFeet = feetEye;
 
     // Terrain chatter — high frequency, scaled by roughness and speed.
     const targetShake = skier.grounded
       ? clamp(skier.rough * speed / 26, 0, 1) * 0.7 + (skier.surface.ice * skier.edgeLoad * 0.3)
       : 0;
-    this.shake = damp(this.shake, targetShake, 10, dt);
+    this.shake = damp(this.shake, targetShake * (this.real ? 0.55 : 1), 10, dt);
     const t = time * 34 + this.shakeSeed;
     const shakeX = (Math.sin(t * 1.37) + Math.sin(t * 2.71) * 0.5) * 0.012 * this.shake;
     const shakeY = (Math.sin(t * 1.83) + Math.sin(t * 3.11) * 0.5) * 0.012 * this.shake;
 
     this.camera.position.set(
       skier.pos.x + bobX,
-      skier.pos.y + eye + bobY,
+      headY + bobY,
       skier.pos.z,
     );
 
@@ -211,7 +276,9 @@ export class PlayerView {
 
     // ── field of view ────────────────────────────────────────────
     const tuckKick = input.tuck ? 4 : 0;
-    const targetFov = BASE_FOV + clamp(speed / 34, 0, 1) * 15 + tuckKick + (skier.crashed ? -6 : 0);
+    const targetFov = this.real
+      ? realFov(this.aspect)
+      : BASE_FOV + clamp(speed / 34, 0, 1) * 15 + tuckKick + (skier.crashed ? -6 : 0);
     this.fov = damp(this.fov, targetFov, 4, dt);
     if (Math.abs(this.camera.fov - this.fov) > 0.01) {
       this.camera.fov = this.fov;
@@ -224,7 +291,7 @@ export class PlayerView {
   }
 
   updateViewModel(dt, skier, input, time) {
-    this.rig.visible = this.showViewModel && !skier.crashed;
+    this.rig.visible = this.showViewModel && !skier.crashed && !this.real;
     if (!this.rig.visible) return;
 
     // The skis are drawn in view space, so they need to counter-rotate against

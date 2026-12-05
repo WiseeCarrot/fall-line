@@ -544,3 +544,24 @@ input[type='range']::-moz-range-thumb {
   .title-facts { grid-template-columns: repeat(2, 1fr); }
   .menu { padding: 18px; }
 }
+
+/* ── real mode ──────────────────────────────────────────────────
+   Nothing on screen that you wouldn't see through a pair of goggles.
+   Lift prompts, toasts and the controls reminder stay: they're how you
+   operate the game, not readouts. */
+.hud.real .hud-top,
+.hud.real .hud-minimap,
+.hud.real .hud-speed,
+.hud.real .hud-stats,
+.hud.real .hud-reticle,
+.hud.real .hud-air { display: none; }
+
+.hud-goggle { display: none; }
+.hud.real .hud-goggle {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 78% 74% at 50% 48%,
+    rgba(0, 0, 0, 0) 62%, rgba(8, 10, 14, 0.22) 86%, rgba(8, 10, 14, 0.5) 100%);
+}

@@ -114,6 +114,7 @@ Safari.
 | **R** | Restart — back where you began the run |
 | **Esc** | Pause |
 | **M** / **N** / **H** / **F** | Mute · score · HUD · view model |
+| **V** | Real mode on/off. On by default: no HUD, no score, a fixed field of view, a level head, legs that absorb landings, and your own skis and poles where they really are (look down to see them). Off is the original arcade view. |
 
 ## How it works
 
